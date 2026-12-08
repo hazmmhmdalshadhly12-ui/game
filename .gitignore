@@ -11,3 +11,6 @@ tools/core_tests/build/
 # Godot 4 generated files (migration/godot-prototype)
 .godot/
 *.translation
+
+# exported game builds — delivered as zip artifacts, not in git
+build/TLS_*
