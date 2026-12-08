@@ -23,7 +23,7 @@
 extends CharacterBody3D
 
 signal state_changed(new_state: String)
-signal interacted(area: Area3D)
+signal interacted(target: Node3D)
 signal inspect_started
 signal inspect_ended
 
@@ -323,14 +323,14 @@ func stop_hold_anim() -> void:
 		_enter(MoveState.IDLE, EdmundAnimBuilder.ANIM_IDLE, ANIM_BLEND_FAST)
 
 
-func notify_interacted(area: Area3D) -> void:
+func notify_interacted(target: Node3D) -> void:
 	# called by InteractionScanner after a successful try_interact
 	if hold_state == HoldState.INSPECT or hold_state == HoldState.READ:
 		stop_hold_anim()
 	hold_state = HoldState.ONE_SHOT
 	_play_anim(EdmundAnimBuilder.ANIM_INTERACT, ANIM_BLEND_FAST)
 	_anim_player.speed_scale = 1.0
-	interacted.emit(area)
+	interacted.emit(target)
 
 
 func set_input_locked(locked: bool) -> void:

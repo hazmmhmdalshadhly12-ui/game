@@ -11,8 +11,8 @@ extends Node3D
 
 const BASE_RADIUS := 2.5
 
-var _nearest: Area3D = null
-var _cached_nearest: Area3D = null
+var _nearest: Node3D = null
+var _cached_nearest: Node3D = null
 var _player_body: CharacterBody3D
 
 
@@ -33,7 +33,10 @@ func _physics_process(_delta: float) -> void:
 	_nearest = null
 	var best := current_radius()
 	for area in get_tree().get_nodes_in_group("interactables"):
-		if area is Area3D and area != null:
+		# evidence props/drawers are Area3D; NPCs are Node3D roots with an
+		# Area child — accept ANY group member that speaks the contract
+		# (try_interact + set_prompt_visible) so one scanner drives all.
+		if area is Node3D and area.has_method("try_interact"):
 			var d: float = area.global_position.distance_to(_player_body.global_position)
 			if d < best:
 				best = d
@@ -47,7 +50,7 @@ func _physics_process(_delta: float) -> void:
 		_cached_nearest = _nearest
 
 
-func current_target() -> Area3D:
+func current_target() -> Node3D:
 	# nearest interactable this frame (null if none) — used by the UI
 	# orchestrator for the F-inspect flow and the prompt HUD.
 	return _nearest

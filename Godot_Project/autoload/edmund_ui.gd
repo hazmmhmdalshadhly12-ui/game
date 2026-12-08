@@ -123,7 +123,7 @@ func _any_panel_open() -> bool:
 	return false
 
 
-func _player_target(player: Node) -> Area3D:
+func _player_target(player: Node) -> Node3D:
 	if player == null:
 		return null
 	var scanner := player.get_node_or_null("InteractionScanner")
@@ -132,7 +132,7 @@ func _player_target(player: Node) -> Area3D:
 	return null
 
 
-func _target_name(target: Area3D) -> String:
+func _target_name(target: Node3D) -> String:
 	if target.has_method("get") and "display_name" in target:
 		return String(target.display_name)
 	if "npc_display" in target:
