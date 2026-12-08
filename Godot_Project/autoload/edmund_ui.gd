@@ -10,6 +10,7 @@
 extends Node
 
 var journal: EdmundPanel
+var settings_panel: EdmundPanel
 var skills_panel: EdmundPanel
 var inventory: EdmundPanel
 var inspection: EvidenceInspection
@@ -24,11 +25,45 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
 	_connect_systems()
+	_dedupe_legacy_ui()
+	var saver := get_node_or_null("/root/SaveSystem")
+	if saver:
+		saver.game_loaded.connect(_restore_world_state)
+
+
+# The village scene also instantiates the phase-2 journal overlay (J).
+# The richer ledger wins; the old instance is removed at RUNTIME so both
+# journal source files stay untouched (village-owned code preserved).
+func _dedupe_legacy_ui() -> void:
+	for node in get_tree().root.get_children():
+		if node is CanvasLayer and node.get_script() != null \
+				and (node.get_script() as Script).resource_path.ends_with("journal_ui.gd"):
+			node.queue_free()
+			print("EdmundUI: legacy phase-2 journal overlay replaced by the ledger")
+
+
+# After Continue/load: mark already-collected evidence props as taken in
+# the world (external state restoration — unified_interactable untouched).
+func _restore_world_state() -> void:
+	var case_mgr := get_node_or_null("/root/CaseManager")
+	if case_mgr == null:
+		return
+	await get_tree().process_frame
+	for node in get_tree().get_nodes_in_group("interactables"):
+		if "interact_kind" in node and String(node.get("interact_kind")) == "evidence":
+			var ev_id := String(node.get("evidence_id"))
+			if ev_id != "" and case_mgr.has_evidence(ev_id):
+				node.set("is_open", true)
+				var visual: Node3D = node.get_node_or_null("Visual")
+				if visual:
+					visual.visible = false
 
 
 func _build_ui() -> void:
 	hud = InteractionHUD.new()
 	add_child(hud)
+	settings_panel = SettingsPanel.new()
+	add_child(settings_panel)
 	journal = JournalLedger.new()
 	add_child(journal)
 	skills_panel = SkillsPanel.new()

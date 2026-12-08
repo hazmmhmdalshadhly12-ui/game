@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/interaction/interaction_scanner.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/narrative/narrative_core.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/world/village_builder.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/world/gameplay_layer.gd" id="7"]
 
 [sub_resource type="CapsuleShape3D" id="cap_shape_1"]
 radius = 0.35
@@ -26,6 +27,9 @@ script = ExtResource("5")
 
 [node name="VillageWorld" type="Node3D" parent="."]
 script = ExtResource("6")
+
+[node name="GameplayLayer" type="Node3D" parent="."]
+script = ExtResource("7")
 
 [node name="EdmundVale" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.0, 14)

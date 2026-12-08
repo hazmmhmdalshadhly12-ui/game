@@ -9,7 +9,8 @@
 # BEHIND the character's back, looking over the shoulder.
 extends Node3D
 
-const MOUSE_SENSITIVITY := 0.0025
+const MOUSE_SENSITIVITY_BASE := 0.0025
+var mouse_sensitivity := MOUSE_SENSITIVITY_BASE   # ×SettingsSystem multiplier
 const PITCH_MIN := -1.2
 const PITCH_MAX := 0.6
 const SPRING_YAW_OFFSET := PI
@@ -23,13 +24,16 @@ var yaw := 0.0
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var settings := get_tree().root.get_node_or_null("SettingsSystem")
+	if settings:
+		mouse_sensitivity = MOUSE_SENSITIVITY_BASE * float(settings.camera_sensitivity)
 	_apply_rotation()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		yaw -= event.relative.x * MOUSE_SENSITIVITY
-		pitch = clampf(pitch - event.relative.y * MOUSE_SENSITIVITY, PITCH_MIN, PITCH_MAX)
+		yaw -= event.relative.x * mouse_sensitivity
+		pitch = clampf(pitch - event.relative.y * mouse_sensitivity, PITCH_MIN, PITCH_MAX)
 		_apply_rotation()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED

@@ -196,6 +196,13 @@ func _apply_effects(npc_id: String, effects: Dictionary) -> void:
 	var flags: Dictionary = effects.get("set_flags", {})
 	for f in flags:
 		session_flags[String(f)] = flags[f]
+	# FLAG BRIDGE: village door gates read the SCENE's narrative_core
+	# session_flags (unified_interactable._gate_open) — mirror ours there
+	# so conversation topics unlock story doors in Blackthorne.
+	var core: Node = get_tree().get_first_node_in_group("narrative_core")
+	if core and "session_flags" in core:
+		for f in flags:
+			core.session_flags[String(f)] = flags[f]
 	if effects.has("trust_delta"):
 		session_trust[npc_id] = trust(npc_id) + int(effects["trust_delta"])
 		trust_changed.emit(npc_id, trust(npc_id))
@@ -216,6 +223,16 @@ func _record_dialogue_memory(npc_id: String, node: Dictionary) -> void:
 		text = text.substr(0, 107) + "..."
 	var speaker := npc_name(npc_id)
 	case_mgr.record_memory("%s: \"%s\"" % [speaker, text], "person", "Conversation")
+
+
+# ── reset (New Game) ──────────────────────────────────────────────
+func reset() -> void:
+	session_flags.clear()
+	session_tension = 0.0
+	for npc_id in NPC_REGISTRY:
+		session_trust[npc_id] = int(NPC_REGISTRY[npc_id].get("trust", 0))
+	if active_npc != "":
+		active_npc = ""
 
 
 # ── helpers ───────────────────────────────────────────────────────

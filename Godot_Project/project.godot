@@ -10,7 +10,7 @@ config_version=5
 config/name="THE LAST SIN: The Sin-Eater"
 config/description="Historical Gothic Mystery Adventure — Blackthorne, Wales, October 1847. Godot prototype (migration phase 2)."
 config/version="0.2.0-prototype"
-run/main_scene="res://scenes/world/village/blackthorne.tscn"
+run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 
 [display]
@@ -27,6 +27,8 @@ SkillSystem="*res://autoload/skill_system.gd"
 CaseManager="*res://autoload/case_manager.gd"
 DialogueRunner="*res://autoload/dialogue_runner.gd"
 SaveSystem="*res://autoload/save_system.gd"
+SettingsSystem="*res://autoload/settings_system.gd"
+GameFlow="*res://autoload/game_flow.gd"
 EdmundUI="*res://autoload/edmund_ui.gd"
 
 [input]

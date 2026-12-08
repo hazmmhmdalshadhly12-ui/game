@@ -149,6 +149,14 @@ func add_xp(skill: String, amount: int, reason: String = "") -> void:
 		skills_changed.emit()
 
 
+# ── reset (New Game) ──────────────────────────────────────────────
+func reset() -> void:
+	for s in SKILL_ORDER:
+		_levels[s] = 1
+		_xp[s] = 0
+	skills_changed.emit()
+
+
 # ── persistence ───────────────────────────────────────────────────
 func save_state() -> Dictionary:
 	var out := {}

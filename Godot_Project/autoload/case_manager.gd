@@ -383,6 +383,19 @@ func _current_day() -> int:
 	return 1
 
 
+# ── reset (New Game) ──────────────────────────────────────────────
+func reset() -> void:
+	_collected.clear()
+	_examined.clear()
+	_links.clear()
+	_insights_unlocked.clear()
+	_notes.clear()
+	_memory.clear()
+	_note_counter = 0
+	_memory_counter = 0
+	case_changed.emit()
+
+
 # ── persistence ───────────────────────────────────────────────────
 func save_state() -> Dictionary:
 	return {
