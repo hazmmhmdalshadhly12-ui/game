@@ -92,3 +92,11 @@ Godot_Project/
 ## Next phase gate
 
 The prototype is fit to proceed to **Phase 3** (Edmund real mesh + movement tuning) *after* one local Windows check: open the project, press F5, walk around, confirm it renders on the HD 4000 driver and note the FPS number. If that fails, the documented fallback is in `docs/` phase-2 report §4.
+
+---
+
+## Phase 3 — Blackthorne Village (feature/blackthorne-village)
+
+The main scene is now `scenes/world/village/blackthorne.tscn`: the FULL explorable village (9 landmark sites, 6 enterable interiors, 33 unified interactables — doors/drawers/readables/lights/evidence, 252 collision bodies, world bounds, forest ring, two exits with signs, ambient wind from `04_Audio`). See `docs/PHASE3_VILLAGE_REPORT.md`.
+
+Run exactly as before (Godot 4.6 → Import project.godot → F5). Headless: `TLS_TEST=1 godot --headless --path Godot_Project`.

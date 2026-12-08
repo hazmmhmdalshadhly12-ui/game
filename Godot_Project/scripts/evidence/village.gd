@@ -28,9 +28,16 @@ func _ready() -> void:
 	var pal: Dictionary = core.palette() if core else PALETTE_DEFAULT
 	if pal.is_empty():
 		pal = PALETTE_DEFAULT
-	_build_world(pal)
+	# The FULL village (feature/blackthorne-village) is built by the
+	# VillageWorld child node (scripts/world/village_builder.gd). The old
+	# primitive slice below stays as documented fallback ONLY when that
+	# builder is absent (kept for the phase-2 branch compatibility).
+	var has_village_builder: bool = get_node_or_null("VillageWorld") != null
+	if not has_village_builder:
+		_build_world(pal)
 	_setup_environment()
 	_setup_fps_counter()
+	_setup_ambience()
 	# UI scenes (title + journal) instantiated here so the main scene stays one file.
 	var title_ui: CanvasLayer = load("res://scenes/ui/title_controls.tscn").instantiate()
 	add_child(title_ui)
@@ -266,6 +273,29 @@ func _setup_environment() -> void:
 	add_child(candle_light)
 
 
+# ── ambience: wind loop from the repo's own 04_Audio (licensed asset) ──
+func _setup_ambience() -> void:
+	var wind_path := "res://assets/audio/tls_snd_002_wind.wav"
+	if not FileAccess.file_exists(wind_path):
+		return
+	var stream: AudioStream = load(wind_path)
+	if stream == null:
+		return
+	var player := AudioStreamPlayer3D.new()
+	player.name = "WindAmbience"
+	player.stream = stream
+	player.volume_db = -8.0
+	player.autoplay = true
+	player.max_distance = 200.0
+	player.unit_size = 8.0
+	# wind carries over the whole moor
+	player.position = Vector3(0, 8, 0)
+	add_child(player)
+	if stream is AudioStreamWAV:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end = stream.data.size() / 2
+
+
 func _setup_fps_counter() -> void:
 	var canvas := CanvasLayer.new()
 	canvas.name = "FPSLayer"
@@ -347,6 +377,110 @@ func _run_self_test() -> void:
 		print("TLS-SELFTEST FAIL: interactables < 3")
 		failures += 1
 
+	# 4b) village feature checks: doors, drawers, readers, lights, evidence,
+	# building shells, world-bounds walls — the full Blackthorne contract
+	var doors := 0
+	var drawers := 0
+	var readers := 0
+	var lights_kind := 0
+	var evidence_kind := 0
+	var bodies := 0
+	var bounds_walls := 0
+	for n in get_tree().get_nodes_in_group("interactables"):
+		var kind: String = str(n.get("interact_kind"))
+		match kind:
+			"door": doors += 1
+			"drawer": drawers += 1
+			"read": readers += 1
+			"light": lights_kind += 1
+			"evidence": evidence_kind += 1
+	print("TLS-SELFTEST kinds: doors=%d drawers=%d readers=%d lights=%d evidence=%d" % [doors, drawers, readers, lights_kind, evidence_kind])
+	if doors < 7:
+		print("TLS-SELFTEST FAIL: doors < 7 (church+inn+store+doctor+edmund+3 houses)")
+		failures += 1
+	if drawers < 3:
+		print("TLS-SELFTEST FAIL: drawers < 3")
+		failures += 1
+	if readers < 7:
+		print("TLS-SELFTEST FAIL: readers < 7 (notice/signs/registers)")
+		failures += 1
+	if lights_kind < 2:
+		print("TLS-SELFTEST FAIL: light interactables < 2")
+		failures += 1
+	if evidence_kind < 4:
+		print("TLS-SELFTEST FAIL: evidence interactables < 4")
+		failures += 1
+
+	# 4c) collision integrity: count StaticBodies + the 4 world-bounds walls
+	for node in get_tree().get_nodes_in_group("interactables"):
+		pass
+	recursive_count_bodies(self)
+	print("TLS-SELFTEST static_bodies=%d bounds_walls=%d" % [body_count_total, bounds_count_total])
+	if bounds_count_total < 4:
+		print("TLS-SELFTEST FAIL: world bounds walls < 4 (player could fall off)")
+		failures += 1
+	if body_count_total < 120:
+		print("TLS-SELFTEST FAIL: static bodies < 120 (collision missing?)")
+		failures += 1
+
+	# 4d) door behavior: open one, verify collision disabled, close it
+	var church_door: Area3D = null
+	for n in get_tree().get_nodes_in_group("interactables"):
+		if str(n.name) == "church_door":
+			church_door = n
+			break
+	if church_door:
+		church_door.try_interact(null)   # open
+		var col: CollisionShape3D = church_door.get_node_or_null("Hinge/DoorBody/DoorCollision")
+		if col == null:
+			print("TLS-SELFTEST FAIL: church door has no collision shape")
+			failures += 1
+		else:
+			await get_tree().create_timer(0.05).timeout  # let set_deferred land
+			if col.disabled:
+				print("TLS-SELFTEST FAIL: open door still blocks (collision not disabled)")
+				failures += 1
+			await get_tree().create_timer(0.55).timeout   # let tween finish
+			church_door.try_interact(null)   # close
+			await get_tree().create_timer(0.6).timeout
+			if col.disabled:
+				print("TLS-SELFTEST FAIL: closed door collision should be enabled")
+				failures += 1
+	else:
+		print("TLS-SELFTEST FAIL: church_door not found")
+		failures += 1
+
+	# 4e) drawer behavior: open and close
+	var inn_drawer: Area3D = null
+	for n in get_tree().get_nodes_in_group("interactables"):
+		if str(n.name) == "inn_drawer":
+			inn_drawer = n
+			break
+	if inn_drawer:
+		inn_drawer.try_interact(null)
+		await get_tree().create_timer(0.45).timeout
+		inn_drawer.try_interact(null)
+	else:
+		print("TLS-SELFTEST FAIL: inn_drawer not found")
+		failures += 1
+
+	# 4f) reading overlay opens and closes
+	var notice: Area3D = null
+	for n in get_tree().get_nodes_in_group("interactables"):
+		if str(n.name) == "square_notice":
+			notice = n
+			break
+	if notice:
+		notice.try_interact(null)
+		await get_tree().create_timer(0.2).timeout
+		var overlay: CanvasLayer = get_tree().get_first_node_in_group("reading_overlay")
+		if overlay == null:
+			print("TLS-SELFTEST FAIL: reading overlay did not spawn")
+			failures += 1
+	else:
+		print("TLS-SELFTEST FAIL: square_notice not found")
+		failures += 1
+
 	# 5) world nodes sanity
 	var n_meshes := 0
 	for node in get_children():
@@ -365,3 +499,23 @@ func _run_self_test() -> void:
 	set_meta("tls_selftest_failures", failures)
 	get_tree().call_deferred("quit", 0 if failures == 0 else 1)
 	print("TLS-SELFTEST: end")
+
+
+# recursive body/bounds counters (self-test helpers)
+var body_count_total := 0
+var bounds_count_total := 0
+
+
+func recursive_count_bodies(node: Node) -> void:
+	body_count_total = 0
+	bounds_count_total = 0
+	_count_bodies(node)
+
+
+func _count_bodies(node: Node) -> void:
+	if node is StaticBody3D:
+		body_count_total += 1
+		if str(node.name).begins_with("Bounds"):
+			bounds_count_total += 1
+	for child in node.get_children():
+		_count_bodies(child)
