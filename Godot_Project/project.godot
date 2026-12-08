@@ -27,6 +27,7 @@ SkillSystem="*res://autoload/skill_system.gd"
 CaseManager="*res://autoload/case_manager.gd"
 DialogueRunner="*res://autoload/dialogue_runner.gd"
 SaveSystem="*res://autoload/save_system.gd"
+EdmundUI="*res://autoload/edmund_ui.gd"
 
 [input]
 

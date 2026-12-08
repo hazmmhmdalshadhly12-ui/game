@@ -67,14 +67,27 @@ static func _read_json(path: String) -> Variant:
 
 
 func _hook_narrative_core() -> void:
-	# deferred: NarrativeCore is a scene node, may not exist in every scene
-	call_deferred("_connect_narrative_core")
+	# The NarrativeCore is a SCENE node (added by village.tscn /
+	# investigation_room.tscn) — it does not exist at autoload time.
+	# Retry on a cheap timer until the scene provides one, then stop.
+	var timer := Timer.new()
+	timer.name = "CoreHookTimer"
+	timer.wait_time = 0.5
+	timer.one_shot = false
+	timer.autostart = true
+	timer.timeout.connect(func() -> void:
+		if _connect_narrative_core():
+			(timer as Timer).stop())
+	add_child(timer)
 
 
-func _connect_narrative_core() -> void:
+func _connect_narrative_core() -> bool:
 	var core: Node = get_tree().get_first_node_in_group("narrative_core")
-	if core and core.has_signal("evidence_collected"):
+	if core and core.has_signal("evidence_collected") \
+			and not core.evidence_collected.is_connected(_on_core_evidence_collected):
 		core.evidence_collected.connect(_on_core_evidence_collected)
+		return true
+	return false
 
 
 func _on_core_evidence_collected(ev: Dictionary) -> void:
@@ -90,6 +103,19 @@ func _on_core_evidence_collected(ev: Dictionary) -> void:
 
 
 # ── evidence ──────────────────────────────────────────────────────
+func _sync_from_core() -> void:
+	# Deterministic catch-up: connect to the scene's NarrativeCore when it
+	# appears and mirror anything it has already collected. Keeps the case
+	# ledger correct regardless of scene/autoload load order.
+	if _connect_narrative_core():
+		var core: Node = get_tree().get_first_node_in_group("narrative_core")
+		if core and core.has_method("evidence_collected_list"):
+			for ev in core.evidence_collected_list():
+				var id := String(ev.get("id", ""))
+				if id != "" and not _collected.has(id):
+					_collected[id] = ev
+
+
 func grant_evidence(id: String) -> Variant:
 	# an NPC or script hands the player a piece of evidence directly
 	if _evidence_by_id.has(id) and not _collected.has(id):
@@ -102,18 +128,22 @@ func grant_evidence(id: String) -> Variant:
 
 
 func evidence_count() -> int:
+	_sync_from_core()
 	return _evidence_by_id.size()
 
 
 func collected_count() -> int:
+	_sync_from_core()
 	return _collected.size()
 
 
 func collected_list() -> Array:
+	_sync_from_core()
 	return _collected.values()
 
 
 func has_evidence(id: String) -> bool:
+	_sync_from_core()
 	return _collected.has(id)
 
 

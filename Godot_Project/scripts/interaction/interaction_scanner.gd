@@ -47,6 +47,12 @@ func _physics_process(_delta: float) -> void:
 		_cached_nearest = _nearest
 
 
+func current_target() -> Area3D:
+	# nearest interactable this frame (null if none) — used by the UI
+	# orchestrator for the F-inspect flow and the prompt HUD.
+	return _nearest
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and _nearest:
 		var area := _nearest
