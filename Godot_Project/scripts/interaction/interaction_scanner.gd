@@ -1,11 +1,18 @@
 # Interaction scanner: sits on the player, finds the nearest interactable
-# within RADIUS metres in front of the player, shows its prompt, and on
-# "interact" (E) forwards the interaction. Kept allocation-free for weak CPUs.
+# (evidence props AND NPCs — both join the "interactables" group) within
+# RADIUS metres, shows its prompt, and on "interact" (E) forwards the
+# interaction. Kept allocation-free for weak CPUs.
+#
+# v2 (edmund-gameplay):
+#   - the search radius scales with the Observation skill (SkillSystem)
+#   - after a successful interaction the player is notified via
+#     notify_interacted(area) so the interact animation can play
 extends Node3D
 
-const RADIUS := 2.5
+const BASE_RADIUS := 2.5
 
 var _nearest: Area3D = null
+var _cached_nearest: Area3D = null
 var _player_body: CharacterBody3D
 
 
@@ -14,11 +21,19 @@ func _ready() -> void:
 	set_physics_process(true)
 
 
+func current_radius() -> float:
+	var r := BASE_RADIUS
+	var skills := get_tree().root.get_node_or_null("SkillSystem")
+	if skills and skills.has_method("observation_radius_scale"):
+		r *= float(skills.observation_radius_scale())
+	return r
+
+
 func _physics_process(_delta: float) -> void:
 	_nearest = null
-	var best := RADIUS
+	var best := current_radius()
 	for area in get_tree().get_nodes_in_group("interactables"):
-		if area is Area3D:
+		if area is Area3D and area != null:
 			var d: float = area.global_position.distance_to(_player_body.global_position)
 			if d < best:
 				best = d
@@ -32,9 +47,15 @@ func _physics_process(_delta: float) -> void:
 		_cached_nearest = _nearest
 
 
-var _cached_nearest: Area3D = null
+func current_target() -> Area3D:
+	# nearest interactable this frame (null if none) — used by the UI
+	# orchestrator for the F-inspect flow and the prompt HUD.
+	return _nearest
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and _nearest:
-		_nearest.try_interact(_player_body)
+		var area := _nearest
+		var ok: bool = area.try_interact(_player_body)
+		if ok and _player_body and _player_body.has_method("notify_interacted"):
+			_player_body.notify_interacted(area)
