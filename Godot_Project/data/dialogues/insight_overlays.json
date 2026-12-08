@@ -1,0 +1,94 @@
+{
+  "schema": "tls.dialogue_insight_overlay/1",
+  "notes": "Perception choices appended by DialogueRunner to CANON dialogue nodes. Every 'next' targets an EXISTING node of the same canon tree — no invented plot, no invented characters. Each choice is gated by the Dialogue Insight skill (and, where noted, by evidence already in the case ledger). These are the 'sentence under the sentence' picks.",
+  "overlay": {
+    "ROOT:CHR-03": [
+      {
+        "id": "G-PERC-DISH",
+        "tone": "perceptive",
+        "perception": true,
+        "text": "[Notice] Her eyes keep going to the window — toward the boundary stone. \"The dish by the stone. You saw it this morning, and you've not touched tea since.\"",
+        "requires": { "skill": { "dialogue_insight": 1 }, "evidence": ["EVD-DISH"] },
+        "effects": { "trust_delta": 1 },
+        "next": "NODE_DISH"
+      }
+    ],
+    "NODE_HUB:CHR-03": [
+      {
+        "id": "G-PERC-GUINEA",
+        "tone": "perceptive",
+        "perception": true,
+        "text": "[Insight] \"Your paper and the torn ledger page count the same seventeen names, Mrs Meredith. Who drew up the list of 1839?\"",
+        "requires": { "skill": { "dialogue_insight": 2 }, "evidence": ["EVD-GWEN-GUINEA", "EVD-TORN-PAGE"] },
+        "effects": { "trust_delta": 2, "set_flags": { "TOP_GUINEA": 1 } },
+        "next": "NODE_GUINEA"
+      }
+    ],
+    "ROOT:CHR-04": [
+      {
+        "id": "C-PERC-REGISTER",
+        "tone": "perceptive",
+        "perception": true,
+        "text": "[Notice] \"'Decline of years' — your hand wrote it, but a miller does not decline in three days. You phrased it for someone, Reverend.\"",
+        "requires": { "skill": { "dialogue_insight": 1 }, "evidence": ["EVD-GRAVE"] },
+        "effects": { "trust_delta": -1 },
+        "next": "NODE_REGISTER"
+      }
+    ],
+    "NODE_HUB:CHR-04": [
+      {
+        "id": "C-PERC-TOWER",
+        "tone": "perceptive",
+        "perception": true,
+        "text": "[Insight] \"You keep the tower keys, and the bell rang at an hour no bell is rung. What did you see on the night of the 20th?\"",
+        "requires": { "skill": { "dialogue_insight": 2 } },
+        "effects": { "set_flags": { "TOP_TOWERNIGHT": 1 } },
+        "next": "NODE_TOWER_NIGHT"
+      }
+    ],
+    "ROOT:CHR-06": [
+      {
+        "id": "M-PERC-BREAD",
+        "tone": "perceptive",
+        "perception": true,
+        "text": "[Notice] \"You glance at the door each time the mill is named. What happened to the bread at the mill, Mair?\"",
+        "requires": { "skill": { "dialogue_insight": 1 } },
+        "effects": { "trust_delta": 1 },
+        "next": "NODE_BREAD"
+      }
+    ],
+    "ROOT:CHR-13": [
+      {
+        "id": "B-PERC-SIGN",
+        "tone": "perceptive",
+        "perception": true,
+        "text": "[Notice] \"Seventeen boxes nailed shut, and the first page of the register torn out by its stitching. Your knife did the nailing — whose hand did the tearing?\"",
+        "requires": { "skill": { "dialogue_insight": 2 }, "evidence": ["EVD-TORN-PAGE"] },
+        "effects": { "trust_delta": -1 },
+        "next": "NODE_SIGN"
+      }
+    ],
+    "NODE_HUB:CHR-13": [
+      {
+        "id": "B-PERC-HUNGER",
+        "tone": "perceptive",
+        "perception": true,
+        "text": "[Insight] \"The plate by the stone stayed full because your last call went unanswered. Who asked Josiah to eat that night, Bedwyr?\"",
+        "requires": { "skill": { "dialogue_insight": 1 }, "evidence": ["EVD-DISH"] },
+        "effects": { "trust_delta": 2, "set_flags": { "TOP_HUNGER": 1 } },
+        "next": "NODE_HUNGER2"
+      }
+    ],
+    "ROOT:CHR-17": [
+      {
+        "id": "I-PERC-MILL",
+        "tone": "perceptive",
+        "perception": true,
+        "text": "[Notice] \"The wheel-race mud had prints facing the wheel, not away from it. Whoever stopped the race did it from the bank — tell me again about the scream you heard.\"",
+        "requires": { "skill": { "dialogue_insight": 1 }, "evidence": ["EVD-FOOTPRINTS"] },
+        "effects": { "trust_delta": 2 },
+        "next": "NODE_MILL"
+      }
+    ]
+  }
+}
